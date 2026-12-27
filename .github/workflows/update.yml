@@ -1,0 +1,44 @@
+name: Add-on Version aktualisieren
+
+on:
+  schedule:
+    - cron: "23 5 * * *"   # täglich, Mo. 1 h nach dem Image-Build (04:23 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update-version
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image prüfen und Version setzen
+        run: |
+          set -euo pipefail
+          repo=danltech/dt-mini-browser-server
+          img=ghcr.io/$repo
+          docker pull -q "$img:latest"
+          rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$img:latest")
+          digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$img:latest")
+          chrome=$(docker run --rm --entrypoint chromium "$img:latest" --version | awk '{print $2}')
+          server=$(curl -fsSL "https://raw.githubusercontent.com/$repo/$rev/CHANGELOG.md" | awk '/^## / && !v {v=$2} END {print v}')
+          [ -n "$rev" ] && [ -n "$chrome" ] && [ -n "$server" ]
+          version="$server-${rev:0:7}-chromium$chrome"
+
+          # nur bei neuem Push oder neuem Chromium ändern
+          if grep -qF "version: \"$version\"" dt-mini-server/config.yaml; then
+            echo "Nichts Neues: $version"
+            exit 0
+          fi
+          sed -i "s|^version:.*|version: \"$version\"|" dt-mini-server/config.yaml
+          # Digest pinnen, damit HA sicher das neue Image verwendet
+          sed -i "s|^FROM .*|FROM $digest|" dt-mini-server/Dockerfile
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update add-on to $version"
+          git push
