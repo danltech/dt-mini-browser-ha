@@ -1,5 +1,5 @@
 name: "DT Mini Browser Server"
-version: "1.0.4"                  # bei jedem Update hochzählen
+version: "1.0-beta-r4-81d4f5a-chromium156.0.8078.159"
 slug: "dt-mini-server"
 description: "Mini-Browser-Server für LAN-Zugriff"
 arch:
