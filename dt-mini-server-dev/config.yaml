@@ -1,5 +1,5 @@
 name: "DT Mini Browser Server (Dev)"
-version: "1.0-beta-r5-dev-3c2b7d6-chromium156.0.8078.159"
+version: "1.0-beta-r5-dev-7cd361e-chromium156.0.8078.159"
 slug: "dt-mini-server-dev"
 description: "Mini-Browser-Server für LAN-Zugriff (Dev-Build)"
 stage: "experimental"
