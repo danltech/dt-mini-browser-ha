@@ -1,4 +1,4 @@
-FROM ghcr.io/danltech/dt-mini-browser-server:dev
+FROM ghcr.io/danltech/dt-mini-browser-server@sha256:bf0c684ca397513ae925a55516ba55b353638567be6f35e053eb397188b9c4f4
 
 USER root
 COPY entrypoint.sh /entrypoint.sh
