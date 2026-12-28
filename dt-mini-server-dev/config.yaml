@@ -1,0 +1,56 @@
+name: "DT Mini Browser Server (Dev)"
+version: "dev"
+slug: "dt-mini-server-dev"
+description: "Mini-Browser-Server für LAN-Zugriff (Dev-Build)"
+stage: "experimental"
+arch:
+  - amd64
+  - aarch64
+# image: "ghcr.io/danltech/dt-mini-browser-server"
+build: true
+startup: "application"
+boot: "auto"
+init: true                      # entspricht deinem init: true in Compose
+
+ports:
+  8086/tcp: 8086                # Dev läuft auf 8086, parallel zur stabilen App
+ports_description:
+  8086/tcp: "Web-UI des Mini-Servers (Dev)"
+
+webui: "http://[HOST]:[PORT:8086]/"   # Praktisch für den direkten Link in HA
+
+map:
+  - type: addon_config            # im Container /config (Token, QR-Code)
+    read_only: false
+
+environment:
+  MINI_PORT: "8086"             # auch für QR-Code / Public-URL
+  MINI_FILES: "/config/minifiles"
+
+options:
+  MINI_PUBLIC_HOST: ""
+  MINI_LOCALE: "de-AT"
+  MINI_FALLBACK_LANG: "de"
+  MINI_SETUP: true
+  MINI_SSL: false
+  MINI_COOKIES: true
+  MINI_AUTOCLOSE: true
+  MINI_AUTOCLOSE_HOSTS: "willhaben.at"
+  MINI_ALLOW_PRIVATE: false
+  MINI_DEBUG: false
+  MINI_SHOT: true
+
+schema:
+  MINI_PUBLIC_HOST: "str?"
+  MINI_PUBLIC_URL: "str?"
+  MINI_TOKEN: "password?"
+  MINI_LOCALE: "str"
+  MINI_FALLBACK_LANG: "list(de|en)"
+  MINI_SETUP: "bool"
+  MINI_SSL: "bool"
+  MINI_COOKIES: "bool"
+  MINI_AUTOCLOSE: "bool"
+  MINI_AUTOCLOSE_HOSTS: "str?"
+  MINI_ALLOW_PRIVATE: "bool"
+  MINI_DEBUG: "bool"
+  MINI_SHOT: "bool"
