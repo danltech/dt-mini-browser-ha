@@ -19,26 +19,31 @@ jobs:
       - name: Image prüfen und Version setzen
         run: |
           set -euo pipefail
-          repo=danltech/dt-mini-browser-server
-          img=ghcr.io/$repo
-          docker pull -q "$img:latest"
-          rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$img:latest")
-          digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$img:latest")
-          chrome=$(docker run --rm --entrypoint chromium "$img:latest" --version | awk '{print $2}')
-          server=$(curl -fsSL "https://raw.githubusercontent.com/$repo/$rev/CHANGELOG.md" | awk '/^## / && !v {v=$2} END {print v}')
-          [ -n "$rev" ] && [ -n "$chrome" ] && [ -n "$server" ]
-          version="$server-${rev:0:7}-chromium$chrome"
-
-          # nur bei neuem Push oder neuem Chromium ändern
-          if grep -qF "version: \"$version\"" dt-mini-server/config.yaml; then
-            echo "Nichts Neues: $version"
-            exit 0
-          fi
-          sed -i "s|^version:.*|version: \"$version\"|" dt-mini-server/config.yaml
-          # Digest pinnen, damit HA sicher das neue Image verwendet
-          sed -i "s|^FROM .*|FROM $digest|" dt-mini-server/Dockerfile
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Update add-on to $version"
+          repo=danltech/dt-mini-browser-server
+          img=ghcr.io/$repo
+
+          update() {  # $1 = Image-Tag, $2 = Add-on-Ordner, $3 = Versions-Zusatz
+            docker pull -q "$img:$1"
+            rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$img:$1")
+            digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$img:$1")
+            chrome=$(docker run --rm --entrypoint chromium "$img:$1" --version | awk '{print $2}')
+            server=$(curl -fsSL "https://raw.githubusercontent.com/$repo/$rev/CHANGELOG.md" | awk '/^## / && !v {v=$2} END {print v}')
+            [ -n "$rev" ] && [ -n "$chrome" ] && [ -n "$server" ]
+            version="$server$3-${rev:0:7}-chromium$chrome"
+
+            # nur bei neuem Push oder neuem Chromium ändern
+            if grep -qF "version: \"$version\"" "$2/config.yaml"; then
+              echo "Nichts Neues: $version"
+              return 0
+            fi
+            sed -i "s|^version:.*|version: \"$version\"|" "$2/config.yaml"
+            # Digest pinnen, damit HA sicher das neue Image verwendet
+            sed -i "s|^FROM .*|FROM $digest|" "$2/Dockerfile"
+            git commit -m "Update $2 to $version" "$2"
+          }
+
+          update latest dt-mini-server ""
+          update dev dt-mini-server-dev "-dev"
           git push
